@@ -12,6 +12,7 @@ It starts from one or more URLs, follows HTML links, avoids duplicate work, and 
 - global and per-domain concurrency limits
 - delay between requests to one host
 - request, response-size, page, depth, and total-time limits
+- bounded exponential retries for timeouts, network errors, `429`, and temporary `5xx` responses
 - same-host and allowed-domain rules
 - progress and final statistics
 - JSON, CSV, and Graphviz DOT exports

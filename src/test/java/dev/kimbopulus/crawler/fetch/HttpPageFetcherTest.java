@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HttpPageFetcherTest {
     private HttpServer server;
     private URI baseUrl;
+    private final AtomicInteger flakyRequests = new AtomicInteger();
 
     @BeforeEach
     void startServer() throws IOException {
@@ -57,6 +59,19 @@ class HttpPageFetcherTest {
             } finally {
                 exchange.close();
             }
+        });
+        server.createContext("/flaky", exchange -> {
+            int attempt = flakyRequests.incrementAndGet();
+            if (attempt < 3) {
+                exchange.sendResponseHeaders(503, -1);
+            } else {
+                byte[] body = "<html><title>Recovered</title></html>"
+                        .getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().add("Content-Type", "text/html");
+                exchange.sendResponseHeaders(200, body.length);
+                exchange.getResponseBody().write(body);
+            }
+            exchange.close();
         });
         server.start();
         baseUrl = URI.create("http://localhost:" + server.getAddress().getPort());
@@ -101,6 +116,15 @@ class HttpPageFetcherTest {
         assertEquals(FailureType.TIMEOUT, result.failureType());
     }
 
+    @Test
+    void retriesTemporaryServerFailuresWithinTheConfiguredBound() {
+        FetchResult result = fetcher(1_000).fetch(baseUrl.resolve("/flaky"));
+
+        assertTrue(result.succeeded());
+        assertEquals(3, flakyRequests.get());
+        assertTrue(result.body().contains("Recovered"));
+    }
+
     private HttpPageFetcher fetcher(long maxBytes) {
         return fetcher(maxBytes, Duration.ofSeconds(2));
     }
@@ -119,6 +143,7 @@ class HttpPageFetcherTest {
                 Set.of(),
                 true,
                 maxBytes,
+                2,
                 "test-agent",
                 CrawlMode.SINGLE
         );

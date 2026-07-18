@@ -91,6 +91,7 @@ class CrawlerIntegrationTest {
                 Set.of(),
                 true,
                 500,
+                1,
                 "integration-test",
                 CrawlMode.VIRTUAL
         );

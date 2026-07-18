@@ -217,6 +217,7 @@ class CrawlerEngineTest {
                 Set.of(),
                 true,
                 10_000,
+                0,
                 "test-agent",
                 mode
         );
