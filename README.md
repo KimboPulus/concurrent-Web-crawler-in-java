@@ -82,6 +82,10 @@ dot -Tpng crawl-output/crawl-graph.dot -o crawl-output/crawl-graph.png
 
 Tests use a local HTTP server. They cover cycles, duplicate links, redirects, timeouts, HTTP errors, large responses, non-HTML resources, depth limits, page limits, and concurrency limits.
 
+See [design notes](docs/design-notes.md) for executor tradeoffs, scheduler shape,
+and deliberately unsupported behavior. CI runs the complete suite and smoke-tests
+the shaded command-line JAR on Java 21.
+
 ## Main Classes
 
 - `CrawlerApp` starts the command-line program
