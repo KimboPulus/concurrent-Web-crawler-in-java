@@ -24,6 +24,7 @@ public record CliOptions(CrawlerConfig config, Path outputDirectory) {
         long delayMillis = 250;
         long progressSeconds = 2;
         long maxBytes = 2_000_000;
+        int retries = 2;
         boolean sameHost = true;
         String userAgent = "ConcurrentWebCrawler/1.0";
         CrawlMode mode = CrawlMode.VIRTUAL;
@@ -55,6 +56,8 @@ public record CliOptions(CrawlerConfig config, Path outputDirectory) {
                         progressSeconds = positiveOrZeroLong(nextValue(args, ++index, argument), argument);
                 case "--max-bytes" ->
                         maxBytes = positiveLong(nextValue(args, ++index, argument), argument);
+                case "--retries" ->
+                        retries = positiveOrZero(nextValue(args, ++index, argument), argument);
                 case "--same-host" ->
                         sameHost = parseBoolean(nextValue(args, ++index, argument), argument);
                 case "--user-agent" -> userAgent = nextValue(args, ++index, argument);
@@ -81,6 +84,7 @@ public record CliOptions(CrawlerConfig config, Path outputDirectory) {
                 allowedDomains,
                 sameHost,
                 maxBytes,
+                retries,
                 userAgent,
                 mode
         );
@@ -103,6 +107,7 @@ public record CliOptions(CrawlerConfig config, Path outputDirectory) {
                   --request-timeout <sec>    Timeout for one request (default: 10)
                   --total-timeout <sec>      Timeout for the whole crawl (default: 120)
                   --max-bytes <n>            Maximum response body size (default: 2000000)
+                  --retries <n>              Retries for temporary failures, 0-10 (default: 2)
                   --same-host <true|false>   Stay on seed hosts (default: true)
                   --allow-domain <domain>    Allow a domain and its subdomains
                   --progress-seconds <sec>   Progress interval, 0 disables it (default: 2)

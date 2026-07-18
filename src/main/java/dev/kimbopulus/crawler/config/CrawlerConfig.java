@@ -20,6 +20,7 @@ public record CrawlerConfig(
         Set<String> allowedDomains,
         boolean sameHostOnly,
         long maxResponseBytes,
+        int maxRetries,
         String userAgent,
         CrawlMode mode
 ) {
@@ -61,6 +62,9 @@ public record CrawlerConfig(
                     "Max response size must be between 1 and " + (Integer.MAX_VALUE - 1)
             );
         }
+        if (maxRetries < 0 || maxRetries > 10) {
+            throw new IllegalArgumentException("Max retries must be between 0 and 10");
+        }
         if (userAgent == null || userAgent.isBlank()) {
             throw new IllegalArgumentException("User agent cannot be blank");
         }
@@ -80,6 +84,7 @@ public record CrawlerConfig(
                 Set.of(),
                 true,
                 2_000_000,
+                2,
                 "ConcurrentWebCrawler/1.0 (+https://github.com/KimboPulus/concurrent-Web-crawler-in-java)",
                 CrawlMode.VIRTUAL
         );

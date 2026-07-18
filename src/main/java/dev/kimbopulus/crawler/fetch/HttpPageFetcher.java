@@ -41,6 +41,28 @@ public final class HttpPageFetcher implements PageFetcher {
     @Override
     public FetchResult fetch(URI url) {
         Instant startedAt = Instant.now();
+        FetchResult result = null;
+
+        for (int attempt = 0; attempt <= config.maxRetries(); attempt++) {
+            result = fetchOnce(url);
+            if (!shouldRetry(result) || attempt == config.maxRetries()) {
+                return withDuration(result, Duration.between(startedAt, Instant.now()));
+            }
+
+            try {
+                Thread.sleep(retryDelay(attempt));
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                return failed(url, url, 0, null, FailureType.INTERRUPTED,
+                        "Fetch was interrupted during retry backoff", startedAt, 0);
+            }
+        }
+
+        return withDuration(result, Duration.between(startedAt, Instant.now()));
+    }
+
+    private FetchResult fetchOnce(URI url) {
+        Instant startedAt = Instant.now();
         HttpRequest request;
         try {
             request = HttpRequest.newBuilder(url)
@@ -128,6 +150,37 @@ public final class HttpPageFetcher implements PageFetcher {
             return failed(url, url, 0, null, FailureType.UNKNOWN,
                     exception.getMessage(), startedAt, 0);
         }
+    }
+
+    private boolean shouldRetry(FetchResult result) {
+        if (result.statusCode() == 429 || result.statusCode() == 500
+                || result.statusCode() == 502 || result.statusCode() == 503
+                || result.statusCode() == 504) {
+            return true;
+        }
+        return result.failureType() == FailureType.TIMEOUT
+                || result.failureType() == FailureType.CONNECTION
+                || result.failureType() == FailureType.DNS
+                || result.failureType() == FailureType.IO_ERROR;
+    }
+
+    private long retryDelay(int attempt) {
+        long delay = 250L << Math.min(attempt, 4);
+        return Math.min(delay, 4_000L);
+    }
+
+    private FetchResult withDuration(FetchResult result, Duration duration) {
+        return new FetchResult(
+                result.requestedUrl(),
+                result.finalUrl(),
+                result.statusCode(),
+                result.contentType(),
+                result.body(),
+                result.failureType(),
+                result.errorMessage(),
+                duration,
+                result.contentSize()
+        );
     }
 
     private FetchResult failed(

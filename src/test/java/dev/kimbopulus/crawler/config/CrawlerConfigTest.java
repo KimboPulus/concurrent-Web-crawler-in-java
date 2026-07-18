@@ -25,6 +25,7 @@ class CrawlerConfigTest {
                 Set.of(),
                 true,
                 1_000,
+                2,
                 "test",
                 CrawlMode.FIXED
         ));
